@@ -30,9 +30,9 @@ class Kiddy3DApp {
         bedTemp: 27,
         targetBed: 0,
         timeLeftMins: 0,
-        streamUrl: "https://maxprint.beechem.site/webcam_ender3/?action=stream",
-        nozzleStreamUrl: "https://maxprint.beechem.site/nozzle_ender3/?action=stream",
-        apiBase: "https://maxprint.beechem.site/Ender3",
+        streamUrl: "https://maxprint.beechem.dev/webcam_ender3/?action=stream",
+        nozzleStreamUrl: "https://maxprint.beechem.dev/nozzle_ender3/?action=stream",
+        apiBase: "https://maxprint.beechem.dev/Ender3",
         hasDualCam: true,
         hasLight: false,
         flipped: false,
@@ -52,9 +52,9 @@ class Kiddy3DApp {
         bedTemp: 28,
         targetBed: 0,
         timeLeftMins: 0,
-        streamUrl: "https://maxprint.beechem.site/webcam_maxneo/?action=stream",
-        nozzleStreamUrl: "https://maxprint.beechem.site/nozzle_maxneo/?action=stream",
-        apiBase: "https://maxprint.beechem.site/MaxNeo",
+        streamUrl: "https://maxprint.beechem.dev/webcam_maxneo/?action=stream",
+        nozzleStreamUrl: "https://maxprint.beechem.dev/nozzle_maxneo/?action=stream",
+        apiBase: "https://maxprint.beechem.dev/MaxNeo",
         hasDualCam: true,
         hasLight: false,
         flipped: false,
@@ -75,8 +75,8 @@ class Kiddy3DApp {
         bedTemp: 22,
         targetBed: 0,
         timeLeftMins: 0,
-        streamUrl: "https://neptune.beechem.site/webcam/?action=stream",
-        apiBase: "https://neptune.beechem.site",
+        streamUrl: "https://neptune.beechem.dev/webcam/?action=stream",
+        apiBase: "https://neptune.beechem.dev",
         hasDualCam: false,
         hasLight: true,
         lightMode: "neptune",
@@ -97,8 +97,8 @@ class Kiddy3DApp {
         bedTemp: 22,
         targetBed: 0,
         timeLeftMins: 0,
-        streamUrl: "https://ad5x.beechem.site/webcam/?action=stream",
-        apiBase: "https://ad5x.beechem.site",
+        streamUrl: "https://ad5x.beechem.dev/webcam/?action=stream",
+        apiBase: "https://ad5x.beechem.dev",
         hasDualCam: false,
         hasLight: true,
         lightMode: "ad5x",
@@ -119,8 +119,8 @@ class Kiddy3DApp {
         bedTemp: 24,
         targetBed: 0,
         timeLeftMins: 0,
-        streamUrl: "https://mars.beechem.site/stream.html?src=mars&mode=webrtc",
-        apiBase: "https://mars.beechem.site",
+        streamUrl: "https://mars.beechem.dev/stream.html?src=mars&mode=webrtc",
+        apiBase: "https://mars.beechem.dev",
         streamType: "iframe",
         isResin: true,
         hasDualCam: false,
@@ -708,7 +708,7 @@ class Kiddy3DApp {
   async sendGcode(printer, script) {
     const token = this.getAuthToken();
     try {
-      const res = await fetch(`https://beechem.site/octoprint-api/gcode?printer=${printer.typeKey}`, {
+      const res = await fetch(`https://beechem.dev/octoprint-api/gcode?printer=${printer.typeKey}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ script })
@@ -732,7 +732,7 @@ class Kiddy3DApp {
   async sendHome(printer) {
     const token = this.getAuthToken();
     try {
-      const res = await fetch(`https://beechem.site/octoprint-api/home?printer=${printer.typeKey}`, {
+      const res = await fetch(`https://beechem.dev/octoprint-api/home?printer=${printer.typeKey}`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -745,7 +745,7 @@ class Kiddy3DApp {
   async sendPause(printer) {
     const token = this.getAuthToken();
     try {
-      const res = await fetch(`https://beechem.site/octoprint-api/pause?printer=${printer.typeKey}`, {
+      const res = await fetch(`https://beechem.dev/octoprint-api/pause?printer=${printer.typeKey}`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -764,7 +764,7 @@ class Kiddy3DApp {
   async sendResume(printer) {
     const token = this.getAuthToken();
     try {
-      const res = await fetch(`https://beechem.site/octoprint-api/resume?printer=${printer.typeKey}`, {
+      const res = await fetch(`https://beechem.dev/octoprint-api/resume?printer=${printer.typeKey}`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -783,7 +783,7 @@ class Kiddy3DApp {
   async sendCancel(printer) {
     const token = this.getAuthToken();
     try {
-      const res = await fetch(`https://beechem.site/octoprint-api/abort?printer=${printer.typeKey}`, {
+      const res = await fetch(`https://beechem.dev/octoprint-api/abort?printer=${printer.typeKey}`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -1084,7 +1084,7 @@ class Kiddy3DApp {
       // 2. Fallback to OctoPrint Proxy (simple GET without custom headers to avoid CORS preflight)
       if (!gotData) {
         try {
-          const pRes = await fetch(`https://beechem.site/octoprint-api/printer?printer=${p.typeKey}`);
+          const pRes = await fetch(`https://beechem.dev/octoprint-api/printer?printer=${p.typeKey}`);
           if (pRes.ok) {
             const pData = await pRes.json();
             if (pData.temperature) {
@@ -1102,7 +1102,7 @@ class Kiddy3DApp {
           }
 
           if (gotData) {
-            const jRes = await fetch(`https://beechem.site/octoprint-api/job?printer=${p.typeKey}`);
+            const jRes = await fetch(`https://beechem.dev/octoprint-api/job?printer=${p.typeKey}`);
             if (jRes.ok) {
               const jData = await jRes.json();
               if (jData.state) {
@@ -1545,7 +1545,7 @@ class Kiddy3DApp {
         </div>
         <div class="edit-row">
           <label>Moonraker Base:</label>
-          <input type="text" placeholder="https://maxprint.beechem.site/Ender3" value="${p.apiBase || ''}" onchange="app.updatePrinterField(${idx}, 'apiBase', this.value)">
+          <input type="text" placeholder="https://maxprint.beechem.dev/Ender3" value="${p.apiBase || ''}" onchange="app.updatePrinterField(${idx}, 'apiBase', this.value)">
         </div>
         <div class="edit-row">
           <label>Delete:</label>
