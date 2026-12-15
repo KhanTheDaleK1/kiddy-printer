@@ -342,8 +342,54 @@ class Kiddy3DApp {
     this.renderWordBank();
     this.renderVideos();
     this.initPWA();
+    this.initAccessibility();
     this.tryFetchLiveTelemetry();
     this.startLiveTelemetryLoop();
+  }
+
+  // ==================== ACCESSIBILITY & KEYBOARD NAVIGATION ====================
+  initAccessibility() {
+    // Add ARIA attributes and keyboard listeners for interactive elements
+    document.addEventListener('keydown', (e) => {
+      // Escape closes modals
+      if (e.key === 'Escape') {
+        this.closeParentModal();
+        this.closeStopModal();
+        this.closeVideoModal();
+      }
+      // Arrow keys for switching tabs when focus is on nav tabs
+      if (e.target.classList.contains('nav-tab')) {
+        const tabs = Array.from(document.querySelectorAll('.nav-tab'));
+        const idx = tabs.indexOf(e.target);
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          const nextTab = tabs[(idx + 1) % tabs.length];
+          nextTab.focus();
+          nextTab.click();
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          const prevTab = tabs[(idx - 1 + tabs.length) % tabs.length];
+          prevTab.focus();
+          prevTab.click();
+        }
+      }
+    });
+
+    // Make printer cards, word cards, manual cards focusable via keyboard (tabindex="0")
+    setTimeout(() => {
+      document.querySelectorAll('.printer-tab-card, .word-card, .manual-step-card, .video-card').forEach(el => {
+        if (!el.hasAttribute('tabindex')) {
+          el.setAttribute('tabindex', '0');
+          el.setAttribute('role', 'button');
+          el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              el.click();
+            }
+          });
+        }
+      });
+    }, 500);
   }
 
   // ==================== AUDIO SYNTHESIS & TTS ====================
@@ -496,6 +542,10 @@ class Kiddy3DApp {
           card.style.boxShadow = `0 8px 18px ${printer.color}40`;
         }
       }
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('aria-label', `Select ${printer.name}`);
+      card.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') this.selectPrinter(printer.id); };
       card.onclick = () => this.selectPrinter(printer.id);
 
       const statusClass = `status-${printer.status}`;
