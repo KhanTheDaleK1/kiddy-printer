@@ -375,12 +375,24 @@ class Kiddy3DApp {
       }
     });
 
-    // Make printer cards, word cards, manual cards focusable via keyboard (tabindex="0")
+    // Make printer cards, word cards, manual cards, and action buttons fully accessible with ARIA attributes and keyboard support
     setTimeout(() => {
-      document.querySelectorAll('.printer-tab-card, .word-card, .manual-step-card, .video-card').forEach(el => {
+      document.querySelectorAll('.printer-tab-card, .word-card, .manual-step-card, .video-card, .kid-action-btn, .tts-pill-btn, .speak-inline-btn').forEach(el => {
         if (!el.hasAttribute('tabindex')) {
           el.setAttribute('tabindex', '0');
+        }
+        if (!el.hasAttribute('role') && !['INPUT', 'SELECT', 'BUTTON'].includes(el.tagName)) {
           el.setAttribute('role', 'button');
+        }
+        
+        // Ensure aria-label exists if text content is missing or emoji-only
+        if (!el.hasAttribute('aria-label') && el.textContent.trim().length === 0) {
+          el.setAttribute('aria-label', 'Interactive action button');
+        }
+
+        // Prevent multiple keydown listeners
+        if (!el._hasA11yListener) {
+          el._hasA11yListener = true;
           el.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
