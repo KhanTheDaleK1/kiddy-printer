@@ -1,15 +1,124 @@
-# Kiddy3D - My 3D Printer Companion
+# Kiddy3D — My 3D Printer Companion
 
-Kiddy3D is a kid-friendly, PWA-based dashboard designed to help early readers (6+) safely interact with their home 3D printer fleet.
+A kid-friendly, installable PWA dashboard that lets early readers (ages 6+)
+safely watch and interact with a home 3D-printer fleet on an iPad. Large touch
+targets, text-to-speech reading support, and friendly safety language turn
+printer telemetry into a reading lesson.
+
+**Live site:** <http://kiddy3d.beechem.site/> (GitHub Pages, custom domain in
+[`CNAME`](CNAME))
 
 ## Features
-- **Kid-Safe UI:** Designed for iPad with large, legible fonts and intuitive touch targets.
-- **Reading Companion:** Interactive manuals with text-to-speech, syllable breakdown, and word highlighting for early readers.
-- **Printer Telemetry:** Real-time monitoring of printer temperatures and status, with safety warnings.
-- **PWA Capabilities:** Supports offline usage with cached assets and fallback UI.
-- **Parental Controls:** PIN-protected settings to manage printer configurations and safety features.
 
-## Setup
-1. Clone the repository.
-2. Deploy as a static web application.
-3. The dashboard interacts with Moonraker/OctoPrint APIs. Update printer settings via the "Parents" menu (default PIN: 1234).
+- **Printer fleet dashboard** — five printers (Ender 3, Ender 3 Max Neo,
+  Neptune 4 Max, AD5X, Mars 2 Pro resin) with live camera streams (dual-lens
+  bed/nozzle cams where available), temperatures, progress, and kid-safe
+  controls (pause/resume, home, chamber light, warm-up, cool-down, guarded
+  stop).
+- **Reading companion** — four illustrated manuals (safety rules, pre-flight
+  checklist, loading filament, removing prints) with tap-to-hear-sentences,
+  per-word highlighting, and check-off stars.
+- **Word bank** — phonics-style cards (nozzle, filament, extruder, resin…)
+  with syllable breakdowns and spoken definitions.
+- **Videos** — curated kid-safe YouTube tutorials in a modal player.
+- **Text-to-speech everywhere** — every panel has a 🔊 button; a bunny/turtle
+  speed toggle switches between normal and slow reading pace.
+- **Offline PWA** — service worker (`sw.js`) caches the app shell
+  (stale-while-revalidate) so manuals still work with no network; live
+  streams are never cached.
+- **Parent zone** — PIN-gated settings (default PIN `1234`, or a math
+  challenge) to add/remove printers, edit camera/Moonraker URLs, toggle the
+  offline simulation, allow/block child stop-prints, and set voice rate.
+
+## How it works
+
+There is **no build step and no backend in this repo** — it is a static site
+(`index.html` + `app.js` + `style.css` + `sw.js`) deployed by GitHub Pages.
+
+```
+index.html ──► app.js ──► Moonraker (direct, per-printer apiBase)
+                    └────► OctoPrint-compatible proxy (https://beechem.dev/octoprint-api/…)
+style.css       sw.js ──► Cache Storage (app shell only)
+manifest.json   icons/  ──► PWA install assets
+```
+
+- **Telemetry:** `app.js` polls each printer's Moonraker
+  `/printer/objects/query` endpoint (5 s while printing/heating, 15 s idle,
+  paused while the tab is hidden, exponential backoff up to 60 s on failures).
+  If Moonraker is unreachable it falls back to the `beechem.dev`
+  OctoPrint-proxy (`/printer`, `/job`). The Mars 2 Pro is camera-only (iframe
+  WebRTC stream, no temps/controls).
+- **Controls:** pause/resume/home/cancel/G-code POST to the proxy first
+  (daily-rotating Bearer token), then fall back to direct Moonraker calls.
+- **Cameras:** MJPEG `<img>` streams (flipped per-printer where needed) or the
+  Mars iframe. When a feed errors the UI falls back to an animated simulation
+  (unless a parent disabled it) and the badge reads `SIMULATION` /
+  `CAMERA OFFLINE` instead of the misleading `LIVE FEED`.
+- **Storage keys (localStorage):** `kiddy3d_printers_v9` (durable printer
+  config only — transient backoff/warm-up flags are stripped),
+  `kiddy3d_app_config_v1` (simMode / allowStop / voiceRate),
+  `kiddy3d_stars`, `kiddy3d_step_*` (manual check-offs).
+
+## Running locally
+
+```bash
+python3 -m http.server 8765 --bind 127.0.0.1   # or: npx serve .
+# open http://127.0.0.1:8765/
+```
+
+No dependencies to install. Node ≥ 18 is only needed for the tests.
+
+## Tests
+
+```bash
+node --test tests/kiddy3d.test.mjs   # 13 tests, no browser required
+node --check app.js && node --check sw.js
+```
+
+The suite guards the service-worker asset versions against `index.html`,
+the parent-toggle wiring, transient-state persistence, XSS escaping, tab
+ARIA semantics, and the CSP/sandbox shell.
+
+## Security notes
+
+- A restrictive **Content-Security-Policy** meta tag and a `sandbox`ed
+  camera iframe are shipped in `index.html`.
+- All dynamic HTML is escaped (`escapeHtml`) or built with DOM APIs; in
+  particular, parent-entered printer names/URLs can no longer break out of
+  attribute context (stored-XSS), and the YouTube modal iframe is created
+  programmatically.
+- The parent PIN and the daily proxy token (`btoa("Apollo2020" + date)`)
+  are **client-visible by design** — this is a read-mostly home dashboard,
+  not a security boundary. Treat the PIN gate as a "grown-up speed bump",
+  and keep the printer network on a trusted LAN behind the
+  `*.beechem.dev` proxy. Change the default PIN before exposing the site.
+
+## Project layout
+
+| File | Purpose |
+| --- | --- |
+| `index.html` | App shell: header, Printer/Manual/Word Bank/Videos tabs, modals |
+| `app.js` | All application logic (telemetry, TTS, rendering, PWA) |
+| `style.css` | Kid-friendly iPad-first styling |
+| `sw.js` | Service worker (v16) — offline app-shell cache |
+| `manifest.json` | PWA manifest (standalone, landscape) |
+| `icons/` | 192/512 PNG + SVG app icons |
+| `tests/kiddy3d.test.mjs` | Node regression tests |
+| `CNAME` | GitHub Pages custom domain (`kiddy3d.beechem.site`) |
+
+## Deployment
+
+Push to `main`; GitHub Pages rebuilds automatically (see the
+`pages-build-deployment` workflow). The printer/camera endpoints live on
+`*.beechem.dev` (Cloudflare-proxied Moonraker), **not** `beechem.site` —
+that domain migration is already reflected in `app.js`. If you rename the
+site's own domain, update `CNAME`, the DNS record for the new host pointing
+at GitHub Pages, and the CSP `frame-src`/`connect-src` allowances.
+
+## Known limitations
+
+- `https_enforced` is currently `false` in GitHub Pages settings (custom
+  domain serves HTTP); enable HTTPS enforcement once DNS propagation allows.
+- TTS word highlighting uses `onboundary` events, which are best-effort
+  across browsers.
+- The Mars 2 Pro exposes no telemetry API to this dashboard (camera only).

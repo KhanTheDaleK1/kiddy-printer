@@ -6,7 +6,8 @@
 
 class Kiddy3DApp {
   constructor() {
-    this.speechRate = 1.0;
+    this.appConfig = this.loadAppConfig();
+    this.speechRate = this.appConfig.voiceRate;
     this.audioCtx = null;
     this.isSpeaking = false;
     this.activeUtterance = null;
@@ -325,13 +326,61 @@ class Kiddy3DApp {
       }
     ];
 
-    this.stars = parseInt(localStorage.getItem("kiddy3d_stars") || "0", 10);
+    const parsedStars = parseInt(localStorage.getItem("kiddy3d_stars") || "0", 10);
+    this.stars = Number.isFinite(parsedStars) && parsedStars >= 0 ? parsedStars : 0;
     this.init();
   }
 
+  loadAppConfig() {
+    const defaults = { simMode: true, allowStop: true, voiceRate: 1.0 };
+    try {
+      const saved = JSON.parse(localStorage.getItem("kiddy3d_app_config_v1") || "null");
+      if (saved && typeof saved === "object") {
+        const rate = parseFloat(saved.voiceRate);
+        return {
+          simMode: saved.simMode !== false,
+          allowStop: saved.allowStop !== false,
+          voiceRate: [0.8, 1.0, 1.2].includes(rate) ? rate : 1.0,
+        };
+      }
+    } catch (_) {}
+    return { ...defaults };
+  }
+
+  saveAppConfigData() {
+    try {
+      localStorage.setItem("kiddy3d_app_config_v1", JSON.stringify(this.appConfig));
+    } catch (_) {}
+  }
+
+  escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  escapeJsString(value) {
+    return String(value ?? "")
+      .replace(/\\/g, "\\\\")
+      .replace(/'/g, "\\'")
+      .replace(/"/g, '\\"')
+      .replace(/\n/g, "\\n")
+      .replace(/\r/g, "\\r")
+      .replace(/</g, "\\x3c");
+  }
+
   getAuthToken() {
+    // Cache per calendar day so a long-lived kiosk tab does not keep
+    // sending yesterday's (expired) Bearer token after midnight UTC.
     const today = new Date().toISOString().split('T')[0];
-    return btoa("Apollo2020" + today);
+    if (this._authTokenDay !== today) {
+      this._authTokenDay = today;
+      this._authToken = btoa("Apollo2020" + today);
+    }
+    return this._authToken;
   }
 
   init() {
@@ -341,10 +390,26 @@ class Kiddy3DApp {
     this.renderManual(this.activeManualIndex);
     this.renderWordBank();
     this.renderVideos();
+    this.syncAppConfigControls();
     this.initPWA();
     this.initAccessibility();
     this.tryFetchLiveTelemetry();
     this.startLiveTelemetryLoop();
+  }
+
+  syncAppConfigControls() {
+    const sim = document.getElementById('cfg-sim-mode');
+    const stop = document.getElementById('cfg-allow-stop');
+    const rate = document.getElementById('cfg-voice-rate');
+    if (sim) sim.checked = this.appConfig.simMode;
+    if (stop) stop.checked = this.appConfig.allowStop;
+    if (rate) {
+      // Option values are "0.8" / "1.0" / "1.2"; String(1.0) === "1" would
+      // select nothing, so match numerically instead.
+      const target = Number(this.appConfig.voiceRate);
+      const match = [...rate.options].find(o => Math.abs(parseFloat(o.value) - target) < 1e-9);
+      if (match) rate.value = match.value;
+    }
   }
 
   // ==================== ACCESSIBILITY & KEYBOARD NAVIGATION ====================
@@ -496,15 +561,21 @@ class Kiddy3DApp {
 
   toggleSpeed() {
     this.playClick();
+    const icon = document.getElementById('speed-icon');
+    const label = document.getElementById('speed-label');
     if (this.speechRate >= 1.0) {
       this.speechRate = 0.75;
-      document.getElementById('speed-icon').textContent = '🐢';
-      document.getElementById('speed-label').textContent = 'Slow';
+      this.appConfig.voiceRate = this.speechRate;
+      this.saveAppConfigData();
+      if (icon) icon.textContent = '🐢';
+      if (label) label.textContent = 'Slow';
       this.speak("Slow reading mode. Words are spoken nice and slow.");
     } else {
       this.speechRate = 1.0;
-      document.getElementById('speed-icon').textContent = '🐰';
-      document.getElementById('speed-label').textContent = 'Normal';
+      this.appConfig.voiceRate = this.speechRate;
+      this.saveAppConfigData();
+      if (icon) icon.textContent = '🐰';
+      if (label) label.textContent = 'Normal';
       this.speak("Normal reading speed!");
     }
   }
@@ -513,10 +584,18 @@ class Kiddy3DApp {
   switchTab(tabName) {
     this.playClick();
     document.querySelectorAll('.nav-tab').forEach(b => {
-      b.classList.toggle('active', b.dataset.tab === tabName);
+      const isActive = b.dataset.tab === tabName;
+      b.classList.toggle('active', isActive);
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(isActive));
+      b.setAttribute('aria-controls', `tab-${b.dataset.tab}`);
+      b.tabIndex = isActive ? 0 : -1;
     });
     document.querySelectorAll('.tab-pane').forEach(p => {
-      p.classList.toggle('active', p.id === `tab-${tabName}`);
+      const isActive = p.id === `tab-${tabName}`;
+      p.classList.toggle('active', isActive);
+      p.setAttribute('role', 'tabpanel');
+      p.setAttribute('aria-hidden', String(!isActive));
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -524,15 +603,37 @@ class Kiddy3DApp {
   loadPrinters() {
     try {
       const saved = localStorage.getItem("kiddy3d_printers_v9");
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          // Strip transient telemetry state persisted by earlier telemetry
+          // polls (backoff/warmup bookkeeping must never survive a reload).
+          return parsed.map(p => {
+            const clean = { ...p };
+            delete clean._failCount;
+            delete clean._backoffUntil;
+            delete clean._warmupAnnounced;
+            return clean;
+          });
+        }
+      }
     } catch (e) {
       console.warn(e);
     }
-    return this.defaultPrinters;
+    return JSON.parse(JSON.stringify(this.defaultPrinters));
   }
 
   savePrinters() {
-    localStorage.setItem("kiddy3d_printers_v9", JSON.stringify(this.printers));
+    // Persist only durable config; live/derived fields are re-fetched each
+    // poll, and transient flags (_failCount/_backoffUntil/_warmupAnnounced)
+    // must not poison storage across reloads.
+    const durable = this.printers.map(p => {
+      const { _failCount, _backoffUntil, _warmupAnnounced, ...rest } = p;
+      return rest;
+    });
+    try {
+      localStorage.setItem("kiddy3d_printers_v9", JSON.stringify(durable));
+    } catch (_) {}
   }
 
   getActivePrinter() {
@@ -564,12 +665,12 @@ class Kiddy3DApp {
       const statusLabel = printer.isResin ? 'CAMERA VIEW' : printer.status.toUpperCase();
 
       card.innerHTML = `
-        <img src="${printer.avatar}" alt="${printer.name}" class="printer-tab-photo">
+        <img src="${this.escapeHtml(printer.avatar || '')}" alt="${this.escapeHtml(printer.name || '')}" class="printer-tab-photo">
         <div class="printer-tab-info">
-          <span class="printer-tab-title">${printer.name}</span>
+          <span class="printer-tab-title">${this.escapeHtml(printer.name || '')}</span>
           <span class="printer-tab-status ${statusClass}">
             <span class="status-dot"></span>
-            ${statusLabel} ${!printer.isResin && printer.status === 'printing' ? `(${printer.progress}%)` : ''}
+            ${this.escapeHtml(statusLabel)} ${!printer.isResin && printer.status === 'printing' ? `(${printer.progress}%)` : ''}
           </span>
         </div>
       `;
@@ -679,6 +780,7 @@ class Kiddy3DApp {
     const streamToLoad = isNozzleLens ? p.nozzleStreamUrl : p.streamUrl;
     const shouldFlip = isNozzleLens ? Boolean(p.nozzleFlipped) : Boolean(p.flipped);
 
+    const camBadge = document.getElementById('cam-offline-banner');
     if (p.streamType === 'iframe' && p.streamUrl) {
       liveImg.style.display = 'none';
       liveIframe.classList.remove('hidden');
@@ -686,20 +788,32 @@ class Kiddy3DApp {
         liveIframe.src = p.streamUrl;
       }
       simBox.classList.add('hidden');
+      if (camBadge) camBadge.textContent = 'LIVE FEED';
     } else if (streamToLoad && streamToLoad.trim().length > 0) {
       liveIframe.classList.add('hidden');
       liveImg.style.display = 'block';
-      liveImg.src = streamToLoad;
+      liveImg.dataset.streamUrl = streamToLoad;
+      if (liveImg.getAttribute('src') !== streamToLoad) {
+        liveImg.src = streamToLoad;
+      }
       if (shouldFlip) {
         liveImg.style.transform = 'scale(-1, -1)';
       } else {
         liveImg.style.transform = 'none';
       }
       simBox.classList.add('hidden');
+      if (camBadge) camBadge.textContent = 'LIVE FEED';
     } else {
       liveIframe.classList.add('hidden');
       liveImg.style.display = 'none';
-      simBox.classList.remove('hidden');
+      liveImg.removeAttribute('src');
+      if (this.appConfig.simMode) {
+        simBox.classList.remove('hidden');
+        if (camBadge) camBadge.textContent = 'SIMULATION';
+      } else {
+        simBox.classList.add('hidden');
+        if (camBadge) camBadge.textContent = 'CAMERA OFFLINE';
+      }
     }
 
     // Actual Nozzle Temp
@@ -942,6 +1056,10 @@ class Kiddy3DApp {
 
   requestStopPrint() {
     this.playAlert();
+    if (!this.appConfig.allowStop) {
+      this.speak("Stopping prints is turned off by a grown-up. Ask Dad first!");
+      return;
+    }
     document.getElementById('stop-confirm-modal').classList.remove('hidden');
     this.speak("Warning! Do you want to stop this print? Ask a grown-up before tapping stop!");
   }
@@ -1036,8 +1154,17 @@ class Kiddy3DApp {
   }
 
   onCameraError() {
-    document.getElementById('live-camera-img').style.display = 'none';
-    document.getElementById('camera-simulation').classList.remove('hidden');
+    const img = document.getElementById('live-camera-img');
+    const simBox = document.getElementById('camera-simulation');
+    const camBadge = document.getElementById('cam-offline-banner');
+    if (img) img.style.display = 'none';
+    if (this.appConfig.simMode) {
+      if (simBox) simBox.classList.remove('hidden');
+      if (camBadge) camBadge.textContent = 'SIMULATION';
+    } else {
+      if (simBox) simBox.classList.add('hidden');
+      if (camBadge) camBadge.textContent = 'CAMERA OFFLINE';
+    }
   }
 
   // ==================== LIVE HARDWARE TELEMETRY ====================
@@ -1286,8 +1413,8 @@ class Kiddy3DApp {
 
     let html = `
       <div class="manual-heading-row mb-3">
-        <h3 style="font-size: 26px; color: #0369A1; font-weight: 800;">${manual.title}</h3>
-        <p style="font-size: 16px; color: #64748B; margin-top: 4px;">${manual.desc}</p>
+        <h3 style="font-size: 26px; color: #0369A1; font-weight: 800;">${this.escapeHtml(manual.title)}</h3>
+        <p style="font-size: 16px; color: #64748B; margin-top: 4px;">${this.escapeHtml(manual.desc)}</p>
       </div>
       <div class="manual-steps-list">
     `;
@@ -1298,7 +1425,7 @@ class Kiddy3DApp {
 
       const words = step.text.split(" ");
       const wordsHtml = words.map((w, wIdx) => {
-        return `<span class="word-span" id="${stepId}-w-${wIdx}" onclick="app.speakWord(this, '${w}')">${w}</span>`;
+        return `<span class="word-span" id="${stepId}-w-${wIdx}" onclick="app.speakWord(this, '${this.escapeJsString(w)}')">${this.escapeHtml(w)}</span>`;
       }).join(" ");
 
       html += `
@@ -1306,8 +1433,8 @@ class Kiddy3DApp {
           <div class="step-num-badge">${sIdx + 1}</div>
           <div class="step-body">
             <div class="step-title">
-              <span>${step.title}</span>
-              <button class="speak-inline-btn" onclick="app.speakStepText('${stepId}', '${step.title.replace(/'/g, "\\'")}. ${step.text.replace(/'/g, "\\'")}')">🔊 Read Step</button>
+              <span>${this.escapeHtml(step.title)}</span>
+              <button class="speak-inline-btn" onclick="app.speakStepText('${stepId}', '${this.escapeJsString(step.title)}. ${this.escapeJsString(step.text)}')">🔊 Read Step</button>
             </div>
             <div class="step-text" id="step-text-${stepId}">
               ${wordsHtml}
@@ -1400,11 +1527,11 @@ class Kiddy3DApp {
 
       card.innerHTML = `
         <div class="word-header-row">
-          <span class="word-main-text">${w.word}</span>
-          <span class="syllable-badge">${w.syllables}</span>
+          <span class="word-main-text">${this.escapeHtml(w.word)}</span>
+          <span class="syllable-badge">${this.escapeHtml(w.syllables)}</span>
         </div>
-        <div class="word-illustration">${w.emoji}</div>
-        <div class="word-definition">${w.definition}</div>
+        <div class="word-illustration">${this.escapeHtml(w.emoji)}</div>
+        <div class="word-definition">${this.escapeHtml(w.definition)}</div>
         <button class="tts-pill-btn small mt-1">🔊 Pronounce & Learn</button>
       `;
       container.appendChild(card);
@@ -1428,16 +1555,16 @@ class Kiddy3DApp {
       card.className = 'video-card';
       card.onclick = () => this.openVideoModal(v);
 
-      const thumbUrl = `https://img.youtube.com/vi/${v.youtubeId}/hqdefault.jpg`;
+      const thumbUrl = `https://img.youtube.com/vi/${this.escapeHtml(v.youtubeId)}/hqdefault.jpg`;
 
       card.innerHTML = `
         <div class="video-thumb-box">
-          <img src="${thumbUrl}" alt="${v.title}" class="video-thumb-img" onerror="this.src='icons/icon.svg'">
+          <img src="${thumbUrl}" alt="${this.escapeHtml(v.title)}" class="video-thumb-img" onerror="this.src='icons/icon.svg'">
           <div class="video-play-overlay">▶</div>
         </div>
         <div class="video-card-body">
-          <h4 class="video-title">${v.emoji} ${v.title}</h4>
-          <p class="video-desc">${v.desc}</p>
+          <h4 class="video-title">${this.escapeHtml(v.emoji)} ${this.escapeHtml(v.title)}</h4>
+          <p class="video-desc">${this.escapeHtml(v.desc)}</p>
         </div>
       `;
       container.appendChild(card);
@@ -1448,14 +1575,14 @@ class Kiddy3DApp {
     this.playClick();
     document.getElementById('video-modal-title').textContent = `${video.emoji} ${video.title}`;
     const frameBox = document.getElementById('video-frame-container');
-    frameBox.innerHTML = `
-      <iframe 
-        src="https://www.youtube-nocookie.com/embed/${video.youtubeId}?autoplay=1&rel=0" 
-        title="${video.title}" 
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-        allowfullscreen>
-      </iframe>
-    `;
+    frameBox.innerHTML = '';
+    const iframe = document.createElement('iframe');
+    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.youtubeId)}?autoplay=1&rel=0`;
+    iframe.title = video.title;
+    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+    iframe.allowFullscreen = true;
+    iframe.loading = 'lazy';
+    frameBox.appendChild(iframe);
     document.getElementById('video-player-modal').classList.remove('hidden');
     this.speak(`Playing video: ${video.title}`);
   }
@@ -1571,14 +1698,18 @@ class Kiddy3DApp {
       this.renderParentPrinterList();
     } else {
       this.playAlert();
-      alert("Incorrect PIN or math answer. Try PIN 1234");
+      alert("Incorrect PIN or math answer. Please try again.");
     }
   }
 
   switchSettingsTab(tab) {
     this.playClick();
     document.querySelectorAll('.settings-tabs-row .chip-tab').forEach(b => {
-      b.classList.toggle('active', b.textContent.toLowerCase().includes(tab));
+      const isActive = tab === 'printers'
+        ? b.textContent.toLowerCase().includes('printer')
+        : b.textContent.toLowerCase().includes('app');
+      b.classList.toggle('active', isActive);
+      b.setAttribute('aria-selected', String(isActive));
     });
     document.getElementById('settings-tab-printers').classList.toggle('hidden', tab !== 'printers');
     document.getElementById('settings-tab-app').classList.toggle('hidden', tab !== 'app');
@@ -1592,28 +1723,40 @@ class Kiddy3DApp {
     this.printers.forEach((p, idx) => {
       const card = document.createElement('div');
       card.className = 'printer-edit-card';
-      card.innerHTML = `
-        <div class="edit-row">
-          <label>Printer Name:</label>
-          <input type="text" value="${p.name}" onchange="app.updatePrinterField(${idx}, 'name', this.value)">
-        </div>
-        <div class="edit-row">
-          <label>Webcam URL:</label>
-          <input type="text" placeholder="http://192.168.1.x/webcam/?action=stream" value="${p.streamUrl || ''}" onchange="app.updatePrinterField(${idx}, 'streamUrl', this.value)">
-        </div>
-        <div class="edit-row">
-          <label>Nozzle Cam URL:</label>
-          <input type="text" placeholder="http://192.168.1.x/nozzle/?action=stream" value="${p.nozzleStreamUrl || ''}" onchange="app.updatePrinterField(${idx}, 'nozzleStreamUrl', this.value)">
-        </div>
-        <div class="edit-row">
-          <label>Moonraker Base:</label>
-          <input type="text" placeholder="https://maxprint.beechem.dev/Ender3" value="${p.apiBase || ''}" onchange="app.updatePrinterField(${idx}, 'apiBase', this.value)">
-        </div>
-        <div class="edit-row">
-          <label>Delete:</label>
-          <button class="btn-cancel" style="padding: 6px 12px; font-size: 13px;" onclick="app.deletePrinter(${idx})">🗑️ Remove Printer</button>
-        </div>
-      `;
+      const fields = [
+        { label: 'Printer Name:', field: 'name', value: p.name || '', placeholder: '' },
+        { label: 'Webcam URL:', field: 'streamUrl', value: p.streamUrl || '', placeholder: 'http://192.168.1.x/webcam/?action=stream' },
+        { label: 'Nozzle Cam URL:', field: 'nozzleStreamUrl', value: p.nozzleStreamUrl || '', placeholder: 'http://192.168.1.x/nozzle/?action=stream' },
+        { label: 'Moonraker Base:', field: 'apiBase', value: p.apiBase || '', placeholder: 'https://maxprint.beechem.dev/Ender3' },
+      ];
+      // Build inputs via DOM APIs so values containing quotes can never
+      // break out of the attribute context (stored-XSS via printer name).
+      fields.forEach(({ label, field, value, placeholder }) => {
+        const row = document.createElement('div');
+        row.className = 'edit-row';
+        const lbl = document.createElement('label');
+        lbl.textContent = label;
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = value;
+        if (placeholder) input.placeholder = placeholder;
+        input.addEventListener('change', () => this.updatePrinterField(idx, field, input.value));
+        row.appendChild(lbl);
+        row.appendChild(input);
+        card.appendChild(row);
+      });
+      const delRow = document.createElement('div');
+      delRow.className = 'edit-row';
+      const delLabel = document.createElement('label');
+      delLabel.textContent = 'Delete:';
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn-cancel';
+      delBtn.style.cssText = 'padding: 6px 12px; font-size: 13px;';
+      delBtn.textContent = '🗑️ Remove Printer';
+      delBtn.addEventListener('click', () => this.deletePrinter(idx));
+      delRow.appendChild(delLabel);
+      delRow.appendChild(delBtn);
+      card.appendChild(delRow);
       container.appendChild(card);
     });
   }
@@ -1683,8 +1826,18 @@ class Kiddy3DApp {
 
   saveAppConfig() {
     this.playClick();
-    const rate = parseFloat(document.getElementById('cfg-voice-rate').value);
-    this.speechRate = rate;
+    const simEl = document.getElementById('cfg-sim-mode');
+    const stopEl = document.getElementById('cfg-allow-stop');
+    const rateEl = document.getElementById('cfg-voice-rate');
+    if (simEl) this.appConfig.simMode = simEl.checked;
+    if (stopEl) this.appConfig.allowStop = stopEl.checked;
+    const rate = rateEl ? parseFloat(rateEl.value) : NaN;
+    if (Number.isFinite(rate)) {
+      this.appConfig.voiceRate = rate;
+      this.speechRate = rate;
+    }
+    this.saveAppConfigData();
+    this.updateActivePrinterUI();
   }
 
   // ==================== PWA SERVICE WORKER ====================

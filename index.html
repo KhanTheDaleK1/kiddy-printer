@@ -8,6 +8,7 @@
   <!-- PWA & Apple iPad Meta Tags -->
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0284c7">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Kiddy3D">
@@ -19,7 +20,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=11">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https: blob:; media-src 'self' https: blob:; frame-src 'self' https://www.youtube-nocookie.com https://*.beechem.dev https://*.beechem.site; connect-src 'self' https://*.beechem.dev https://beechem.dev https://*.beechem.site https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body class="touch-device">
 
@@ -39,20 +41,20 @@
     </div>
 
     <!-- Main Navigation Tabs -->
-    <nav class="nav-tabs" role="tablist">
-      <button class="nav-tab active" data-tab="printers" onclick="app.switchTab('printers')">
+    <nav class="nav-tabs" role="tablist" aria-label="Main sections">
+      <button class="nav-tab active" data-tab="printers" role="tab" aria-selected="true" aria-controls="tab-printers" onclick="app.switchTab('printers')">
         <span class="tab-icon">🖨️</span>
         <span class="tab-label">Printers</span>
       </button>
-      <button class="nav-tab" data-tab="reading" onclick="app.switchTab('reading')">
+      <button class="nav-tab" data-tab="reading" role="tab" aria-selected="false" aria-controls="tab-reading" tabindex="-1" onclick="app.switchTab('reading')">
         <span class="tab-icon">📖</span>
         <span class="tab-label">Read Manual</span>
       </button>
-      <button class="nav-tab" data-tab="words" onclick="app.switchTab('words')">
+      <button class="nav-tab" data-tab="words" role="tab" aria-selected="false" aria-controls="tab-words" tabindex="-1" onclick="app.switchTab('words')">
         <span class="tab-icon">🔤</span>
         <span class="tab-label">Word Bank</span>
       </button>
-      <button class="nav-tab" data-tab="videos" onclick="app.switchTab('videos')">
+      <button class="nav-tab" data-tab="videos" role="tab" aria-selected="false" aria-controls="tab-videos" tabindex="-1" onclick="app.switchTab('videos')">
         <span class="tab-icon">🎬</span>
         <span class="tab-label">Videos</span>
       </button>
@@ -84,7 +86,7 @@
   <main class="app-main">
 
     <!-- ==================== TAB 1: PRINTERS DASHBOARD ==================== -->
-    <section id="tab-printers" class="tab-pane active">
+    <section id="tab-printers" class="tab-pane active" role="tabpanel" aria-hidden="false">
       
       <!-- Printer Selection Strip / Tabs -->
       <div class="printer-strip-wrapper">
@@ -119,7 +121,7 @@
           <div id="camera-viewport" class="camera-viewport">
             <div id="cam-offline-banner" class="cam-badge">LIVE FEED</div>
             <img id="live-camera-img" class="camera-stream-img" alt="Printer camera stream" onerror="window.app && window.app.onCameraError()">
-            <iframe id="live-camera-iframe" class="camera-stream-iframe hidden" style="width: 100%; height: 100%; border: none;" scrolling="no"></iframe>
+            <iframe id="live-camera-iframe" title="Printer camera stream" class="camera-stream-iframe hidden" style="width: 100%; height: 100%; border: none;" scrolling="no" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
             
             <!-- Fallback animated 3D printing simulation if camera is offline -->
             <div id="camera-simulation" class="camera-simulation hidden">
@@ -289,7 +291,7 @@
 
 
     <!-- ==================== TAB 2: READ MANUALS & CHECKLISTS ==================== -->
-    <section id="tab-reading" class="tab-pane">
+    <section id="tab-reading" class="tab-pane" role="tabpanel" aria-hidden="true">
       <div class="reading-header-box">
         <div class="reading-title-area">
           <h2>📖 Learn How to Read 3D Printer Manuals</h2>
@@ -324,7 +326,7 @@
 
 
     <!-- ==================== TAB 3: WORD BANK & PHONICS ==================== -->
-    <section id="tab-words" class="tab-pane">
+    <section id="tab-words" class="tab-pane" role="tabpanel" aria-hidden="true">
       <div class="reading-header-box">
         <div class="reading-title-area">
           <h2>🔤 3D Printing Word Bank</h2>
@@ -343,7 +345,7 @@
 
 
     <!-- ==================== TAB 4: VIDEO TUTORIALS ==================== -->
-    <section id="tab-videos" class="tab-pane">
+    <section id="tab-videos" class="tab-pane" role="tabpanel" aria-hidden="true">
       <div class="reading-header-box">
         <div class="reading-title-area">
           <h2>🎬 Fun 3D Printing Videos for Kids</h2>
@@ -459,6 +461,6 @@
   <!-- Confetti Canvas for Celebrations -->
   <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
 
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
