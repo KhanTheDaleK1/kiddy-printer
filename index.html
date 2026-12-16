@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https: blob:; media-src 'self' https: blob:; frame-src 'self' https://www.youtube-nocookie.com https://*.beechem.dev https://*.beechem.site; connect-src 'self' https://*.beechem.dev https://beechem.dev https://*.beechem.site https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https: blob:; media-src 'self' https: blob:; frame-src 'self' https://www.youtube-nocookie.com https://*.beechem.dev https://*.beechem.site https://khanthedalek1.github.io; connect-src 'self' https://*.beechem.dev https://beechem.dev https://*.beechem.site https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'">
   <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body class="touch-device">
@@ -28,33 +28,33 @@
   <!-- Top Navigation Bar for iPad -->
   <header class="app-header">
     <div class="brand">
-      <div class="brand-logo" onclick="app.playChime()">
+      <div id="brand-logo-btn" class="brand-logo" role="button" tabindex="0" aria-label="Play chime">
         <span class="logo-emoji">🚀</span>
         <div class="logo-text">
           <span class="title">Kiddy3D</span>
           <span class="subtitle">Maker Station</span>
         </div>
       </div>
-      <button class="tts-pill-btn" onclick="app.speak('Welcome to Kiddy 3D! Let us make something awesome!')" title="Read page title">
+      <button id="brand-tts-btn" class="tts-pill-btn" title="Read page title">
         🔊 <span class="phonetic">Listen</span>
       </button>
     </div>
 
     <!-- Main Navigation Tabs -->
     <nav class="nav-tabs" role="tablist" aria-label="Main sections">
-      <button class="nav-tab active" data-tab="printers" role="tab" aria-selected="true" aria-controls="tab-printers" onclick="app.switchTab('printers')">
+      <button class="nav-tab active" data-tab="printers" role="tab" aria-selected="true" aria-controls="tab-printers">
         <span class="tab-icon">🖨️</span>
         <span class="tab-label">Printers</span>
       </button>
-      <button class="nav-tab" data-tab="reading" role="tab" aria-selected="false" aria-controls="tab-reading" tabindex="-1" onclick="app.switchTab('reading')">
+      <button class="nav-tab" data-tab="reading" role="tab" aria-selected="false" aria-controls="tab-reading" tabindex="-1">
         <span class="tab-icon">📖</span>
         <span class="tab-label">Read Manual</span>
       </button>
-      <button class="nav-tab" data-tab="words" role="tab" aria-selected="false" aria-controls="tab-words" tabindex="-1" onclick="app.switchTab('words')">
+      <button class="nav-tab" data-tab="words" role="tab" aria-selected="false" aria-controls="tab-words" tabindex="-1">
         <span class="tab-icon">🔤</span>
         <span class="tab-label">Word Bank</span>
       </button>
-      <button class="nav-tab" data-tab="videos" role="tab" aria-selected="false" aria-controls="tab-videos" tabindex="-1" onclick="app.switchTab('videos')">
+      <button class="nav-tab" data-tab="videos" role="tab" aria-selected="false" aria-controls="tab-videos" tabindex="-1">
         <span class="tab-icon">🎬</span>
         <span class="tab-label">Videos</span>
       </button>
@@ -63,19 +63,19 @@
     <!-- Header Actions (Reading Speed, Stars, Parent Zone) -->
     <div class="header-actions">
       <!-- Star Rewards Badge -->
-      <div class="stars-counter" onclick="app.celebrateStars()" title="Stars earned today!">
+      <div id="stars-counter-badge" class="stars-counter" role="button" tabindex="0" aria-label="Stars earned today" title="Stars earned today!">
         <span class="star-icon">⭐</span>
         <span id="star-count">0</span>
       </div>
 
       <!-- Speech Speed Toggle (Bunny vs Turtle) -->
-      <button id="speed-toggle-btn" class="speed-toggle" onclick="app.toggleSpeed()" title="Change voice speed">
+      <button id="speed-toggle-btn" class="speed-toggle" title="Change voice speed">
         <span id="speed-icon">🐰</span>
         <span id="speed-label" class="speed-text">Normal</span>
       </button>
 
       <!-- Parent Mode Button -->
-      <button class="parent-lock-btn" onclick="app.openParentModal()" title="Parent Settings">
+      <button id="parent-lock-btn" class="parent-lock-btn" title="Parent Settings">
         <span>⚙️</span>
         <span class="parent-btn-text">Parents</span>
       </button>
@@ -92,7 +92,7 @@
       <div class="printer-strip-wrapper">
         <div class="printer-strip-label">
           <span>Choose a Printer:</span>
-          <button class="speak-inline-btn" onclick="app.speak('Choose which printer you want to see!')">🔊</button>
+          <button id="speak-choose-printer-btn" class="speak-inline-btn" aria-label="Speak choose printer prompt">🔊</button>
         </div>
         <div id="printer-tabs-container" class="printer-tabs-strip">
           <!-- Dynamically populated printer tabs -->
@@ -110,17 +110,17 @@
               <h2 id="cam-card-title">Live Camera View</h2>
             </div>
             <div class="card-actions">
-              <button id="cam-lens-toggle-btn" class="icon-action-btn hidden" onclick="app.toggleCameraLens()">🔍 Switch Cam</button>
-              <button class="icon-action-btn" onclick="app.refreshCamera()" title="Refresh Camera Feed">🔄 Refresh</button>
-              <button class="icon-action-btn" onclick="app.toggleCameraFullscreen()" title="Fullscreen Video">⛶ Big View</button>
-              <button class="speak-inline-btn" onclick="app.speak('This is the live camera looking inside your 3D printer!')">🔊</button>
+              <button id="cam-lens-toggle-btn" class="icon-action-btn hidden">🔍 Switch Cam</button>
+              <button id="cam-refresh-btn" class="icon-action-btn" title="Refresh Camera Feed">🔄 Refresh</button>
+              <button id="cam-fullscreen-btn" class="icon-action-btn" title="Fullscreen Video">⛶ Big View</button>
+              <button id="speak-cam-desc-btn" class="speak-inline-btn" aria-label="Speak camera description">🔊</button>
             </div>
           </div>
 
           <!-- Camera Stream Container -->
           <div id="camera-viewport" class="camera-viewport">
             <div id="cam-offline-banner" class="cam-badge">LIVE FEED</div>
-            <img id="live-camera-img" class="camera-stream-img" alt="Printer camera stream" onerror="window.app && window.app.onCameraError()">
+            <img id="live-camera-img" class="camera-stream-img" alt="Printer camera stream">
             <iframe id="live-camera-iframe" title="Printer camera stream" class="camera-stream-iframe hidden" style="width: 100%; height: 100%; border: none;" scrolling="no" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
             
             <!-- Fallback animated 3D printing simulation if camera is offline -->
@@ -174,9 +174,9 @@
                 <span>⏱️ Time Left:</span>
                 <strong id="time-left-text">24 minutes</strong>
               </div>
-              <div class="kid-time-chip" id="kid-time-chip" onclick="app.speakKidTime()">
+              <div class="kid-time-chip" id="kid-time-chip" role="button" tabindex="0" aria-label="Speak time left">
                 <span>🍿 About 1 cartoon show!</span>
-                <button class="speak-inline-btn">🔊</button>
+                <button class="speak-inline-btn" tabindex="-1">🔊</button>
               </div>
             </div>
           </div>
@@ -196,7 +196,7 @@
                 <span class="status-dot"></span>
                 <span id="active-printer-status-text">PRINTING</span>
               </div>
-              <button class="tts-pill-btn mt-1" onclick="app.readPrinterStatus()">
+              <button id="read-printer-status-btn" class="tts-pill-btn mt-1">
                 🔊 <span class="phonetic">Read Status</span>
               </button>
             </div>
@@ -206,7 +206,7 @@
           <div class="temp-section">
             <div class="section-title-row">
               <h4>🌡️ Temperatures (Look & Read!)</h4>
-              <button class="speak-inline-btn" onclick="app.speak('Look at the temperatures! Red means hot, do not touch! Blue means safe to touch!')">🔊</button>
+              <button id="speak-temps-intro-btn" class="speak-inline-btn" aria-label="Speak temperature safety intro">🔊</button>
             </div>
 
             <div class="temp-gauges-grid">
@@ -220,7 +220,7 @@
                 <div class="gauge-safety-badge danger" id="nozzle-safety-badge">
                   ⚠️ VERY HOT! NO TOUCH!
                 </div>
-                <button class="speak-inline-btn small" onclick="app.speakNozzleStatus()">🔊 Read</button>
+                <button id="speak-nozzle-status-btn" class="speak-inline-btn small">🔊 Read</button>
               </div>
 
               <!-- Bed Gauge -->
@@ -233,7 +233,7 @@
                 <div class="gauge-safety-badge warm" id="bed-safety-badge">
                   ♨️ WARM BED
                 </div>
-                <button class="speak-inline-btn small" onclick="app.speakBedStatus()">🔊 Read</button>
+                <button id="speak-bed-status-btn" class="speak-inline-btn small">🔊 Read</button>
               </div>
             </div>
           </div>
@@ -242,43 +242,43 @@
           <div class="controls-section">
             <div class="section-title-row">
               <h4>🕹️ Printer Controls</h4>
-              <button class="speak-inline-btn" onclick="app.speak('Here are your printer buttons. You can pause, turn on the light, or cool it down!')">🔊</button>
+              <button id="speak-controls-intro-btn" class="speak-inline-btn" aria-label="Speak printer controls intro">🔊</button>
             </div>
 
             <div class="control-buttons-grid">
               <!-- Pause / Resume -->
-              <button class="kid-action-btn pause-btn" id="btn-pause-resume" onclick="app.togglePause()">
+              <button class="kid-action-btn pause-btn" id="btn-pause-resume">
                 <span class="btn-emoji">⏸️</span>
                 <span class="btn-text" id="pause-btn-text">PAUSE</span>
               </button>
 
               <!-- Home All Axes -->
-              <button class="kid-action-btn home-btn" id="btn-home-printer" onclick="app.actionHomePrinter()">
+              <button class="kid-action-btn home-btn" id="btn-home-printer">
                 <span class="btn-emoji">🏠</span>
                 <span class="btn-text" id="home-btn-text">HOME</span>
               </button>
 
               <!-- Turn Light On/Off (Shown only for printers with lights) -->
-              <button class="kid-action-btn light-btn hidden" id="btn-toggle-light" onclick="app.toggleChamberLight()">
+              <button class="kid-action-btn light-btn hidden" id="btn-toggle-light">
                 <span class="btn-emoji">💡</span>
                 <span class="btn-text" id="light-btn-text">LIGHT: ON</span>
               </button>
 
               <!-- Preheat for PLA -->
-              <button class="kid-action-btn warm-btn" onclick="app.actionPreheat()">
+              <button class="kid-action-btn warm-btn" id="btn-action-preheat">
                 <span class="btn-emoji">🌡️</span>
                 <span class="btn-text">WARM UP</span>
               </button>
 
               <!-- Cool Down -->
-              <button class="kid-action-btn cool-btn" onclick="app.actionCoolDown()">
+              <button class="kid-action-btn cool-btn" id="btn-action-cooldown">
                 <span class="btn-emoji">❄️</span>
                 <span class="btn-text">COOL DOWN</span>
               </button>
             </div>
 
             <!-- Danger Zone: Stop Print (Kid Confirmation Protected) -->
-            <button class="kid-action-btn stop-danger-btn" onclick="app.requestStopPrint()">
+            <button class="kid-action-btn stop-danger-btn" id="btn-request-stop-print">
               <span class="btn-emoji">🛑</span>
               <span class="btn-text">STOP PRINT (ASK DAD FIRST)</span>
             </button>
@@ -297,23 +297,23 @@
           <h2>📖 Learn How to Read 3D Printer Manuals</h2>
           <p>Tap any sentence to hear it read out loud! Watch each word highlight as you read!</p>
         </div>
-        <button class="tts-pill-btn large" onclick="app.speakCurrentManual()">
+        <button id="speak-current-manual-btn" class="tts-pill-btn large">
           🔊 <span>Read Entire Page</span>
         </button>
       </div>
 
       <!-- Manual Lessons Tabs -->
       <div class="manual-picker-strip">
-        <button class="manual-chip active" onclick="app.loadManual(0)">
+        <button class="manual-chip active" data-manual-idx="0">
           <span>1️⃣</span> Safety Rules
         </button>
-        <button class="manual-chip" onclick="app.loadManual(1)">
+        <button class="manual-chip" data-manual-idx="1">
           <span>2️⃣</span> Pre-Flight Checklist
         </button>
-        <button class="manual-chip" onclick="app.loadManual(2)">
+        <button class="manual-chip" data-manual-idx="2">
           <span>3️⃣</span> Loading Filament
         </button>
-        <button class="manual-chip" onclick="app.loadManual(3)">
+        <button class="manual-chip" data-manual-idx="3">
           <span>4️⃣</span> Removing Finished Prints
         </button>
       </div>
@@ -332,7 +332,7 @@
           <h2>🔤 3D Printing Word Bank</h2>
           <p>Tap a word to hear the sounds, syllables, and see what it means!</p>
         </div>
-        <button class="tts-pill-btn large" onclick="app.speak('Welcome to the 3D printer word bank! Tap any word card to learn how to say it and read it!')">
+        <button id="speak-wordbank-intro-btn" class="tts-pill-btn large">
           🔊 <span>Explain Word Bank</span>
         </button>
       </div>
@@ -351,7 +351,7 @@
           <h2>🎬 Fun 3D Printing Videos for Kids</h2>
           <p>Watch short videos to learn how printers work, how to be safe, and cool maker tricks!</p>
         </div>
-        <button class="tts-pill-btn large" onclick="app.speak('Here are awesome videos about 3D printing! Tap one to watch!')">
+        <button id="speak-videos-intro-btn" class="tts-pill-btn large">
           🔊 <span>Read Aloud</span>
         </button>
       </div>
@@ -373,10 +373,10 @@
         Are you sure you want to cancel the print? Once you stop, the printer cannot restart this print!
       </p>
       <div class="modal-buttons">
-        <button class="btn-cancel" onclick="app.closeStopModal()">
+        <button id="btn-close-stop-modal" class="btn-cancel">
           ❌ Keep Printing!
         </button>
-        <button class="btn-confirm-stop" onclick="app.confirmStopPrint()">
+        <button id="btn-confirm-stop-print" class="btn-confirm-stop">
           🛑 Yes, Stop It Now
         </button>
       </div>
@@ -389,7 +389,7 @@
     <div class="modal-card parent-dialog">
       <div class="modal-top-bar">
         <h3>🔐 Grown-Up & Parent Settings</h3>
-        <button class="modal-close-btn" onclick="app.closeParentModal()">✕</button>
+        <button id="btn-close-parent-modal" class="modal-close-btn">✕</button>
       </div>
 
       <!-- Parent PIN Gate -->
@@ -397,21 +397,21 @@
         <p class="gate-hint">Enter Parent PIN (Default is <strong>1234</strong>) or solve: <span id="math-challenge">5 + 3 = ?</span></p>
         <div class="pin-input-row">
           <input type="password" id="parent-pin-input" inputmode="numeric" placeholder="PIN" maxlength="4">
-          <button class="btn-primary" onclick="app.verifyParentPin()">Unlock</button>
+          <button id="btn-verify-parent-pin" class="btn-primary">Unlock</button>
         </div>
       </div>
 
       <!-- Settings Form (Hidden until unlocked) -->
       <div id="parent-settings-content" class="parent-settings-content hidden">
         <div class="settings-tabs-row">
-          <button class="chip-tab active" onclick="app.switchSettingsTab('printers')">Manage Printers</button>
-          <button class="chip-tab" onclick="app.switchSettingsTab('app')">App & Safety</button>
+          <button id="settings-tab-btn-printers" class="chip-tab active">Manage Printers</button>
+          <button id="settings-tab-btn-app" class="chip-tab">App & Safety</button>
         </div>
 
         <div id="settings-tab-printers" class="settings-pane">
           <div class="printer-editor-header">
             <h4>Configured 3D Printers</h4>
-            <button class="btn-small-add" onclick="app.addNewPrinterPrompt()">+ Add New Printer</button>
+            <button id="btn-add-new-printer" class="btn-small-add">+ Add New Printer</button>
           </div>
           <div id="parent-printer-list" class="parent-printer-list">
             <!-- Dynamic Printer Edit Cards -->
@@ -421,22 +421,22 @@
         <div id="settings-tab-app" class="settings-pane hidden">
           <div class="setting-item">
             <label><strong>Simulation Mode:</strong> Run cute animations when printer is offline</label>
-            <input type="checkbox" id="cfg-sim-mode" checked onchange="app.saveAppConfig()">
+            <input type="checkbox" id="cfg-sim-mode" checked>
           </div>
           <div class="setting-item">
             <label><strong>Allow Child to Stop Prints:</strong> (Turn off to prevent accidental cancellations)</label>
-            <input type="checkbox" id="cfg-allow-stop" checked onchange="app.saveAppConfig()">
+            <input type="checkbox" id="cfg-allow-stop" checked>
           </div>
           <div class="setting-item">
             <label><strong>Reading Voice Rate:</strong></label>
-            <select id="cfg-voice-rate" onchange="app.saveAppConfig()">
+            <select id="cfg-voice-rate">
               <option value="0.8">Slow (Great for Early Readers)</option>
               <option value="1.0" selected>Normal Speed</option>
               <option value="1.2">Fast</option>
             </select>
           </div>
           <div class="setting-actions mt-3">
-            <button class="btn-secondary" onclick="app.resetDefaultPrinters()">Reset to Default Demo Printers</button>
+            <button id="btn-reset-default-printers" class="btn-secondary">Reset to Default Demo Printers</button>
           </div>
         </div>
       </div>
@@ -449,7 +449,7 @@
     <div class="modal-card video-dialog">
       <div class="modal-top-bar">
         <h3 id="video-modal-title">Tutorial Video</h3>
-        <button class="modal-close-btn" onclick="app.closeVideoModal()">✕ Close</button>
+        <button id="btn-close-video-modal" class="modal-close-btn">✕ Close</button>
       </div>
       <div class="video-frame-container" id="video-frame-container">
         <!-- iframe inserted dynamically -->

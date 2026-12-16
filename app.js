@@ -393,6 +393,7 @@ class Kiddy3DApp {
     this.syncAppConfigControls();
     this.initVoices();
     this.initPWA();
+    this.initEventListeners();
     this.initAccessibility();
     this.tryFetchLiveTelemetry();
     this.startLiveTelemetryLoop();
@@ -410,6 +411,239 @@ class Kiddy3DApp {
       const target = Number(this.appConfig.voiceRate);
       const match = [...rate.options].find(o => Math.abs(parseFloat(o.value) - target) < 1e-9);
       if (match) rate.value = match.value;
+    }
+  }
+
+  // ==================== EVENT LISTENERS & INTERACTION ====================
+  initEventListeners() {
+    // Brand logo chime
+    const brandLogo = document.getElementById('brand-logo-btn');
+    if (brandLogo) {
+      brandLogo.addEventListener('click', () => this.playChime());
+    }
+
+    // Header speak buttons
+    const speakBrandTitle = document.getElementById('speak-brand-title-btn');
+    if (speakBrandTitle) {
+      speakBrandTitle.addEventListener('click', () => this.speak('Welcome to Kiddy 3D! Let us make something awesome!'));
+    }
+
+    // Stars counter celebration
+    const starsCounter = document.getElementById('stars-counter-btn');
+    if (starsCounter) {
+      starsCounter.addEventListener('click', () => this.celebrateStars());
+    }
+
+    // Speed toggle
+    const speedBtn = document.getElementById('speed-toggle-btn');
+    if (speedBtn) {
+      speedBtn.addEventListener('click', () => this.toggleSpeed());
+    }
+
+    // Parent mode open
+    const parentLockBtn = document.getElementById('parent-lock-btn');
+    if (parentLockBtn) {
+      parentLockBtn.addEventListener('click', () => this.openParentModal());
+    }
+
+    // Nav tabs
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        if (tab) this.switchTab(tab);
+      });
+    });
+
+    // Printer strip speak button
+    const speakPrintersIntro = document.getElementById('speak-printers-intro-btn');
+    if (speakPrintersIntro) {
+      speakPrintersIntro.addEventListener('click', () => this.speak('Choose which printer you want to see!'));
+    }
+
+    // Camera actions
+    const camLensBtn = document.getElementById('cam-lens-toggle-btn');
+    if (camLensBtn) {
+      camLensBtn.addEventListener('click', () => this.toggleCameraLens());
+    }
+
+    const camRefreshBtn = document.getElementById('cam-refresh-btn');
+    if (camRefreshBtn) {
+      camRefreshBtn.addEventListener('click', () => this.refreshCamera());
+    }
+
+    const camFullscreenBtn = document.getElementById('cam-fullscreen-btn');
+    if (camFullscreenBtn) {
+      camFullscreenBtn.addEventListener('click', () => this.toggleCameraFullscreen());
+    }
+
+    const speakCamIntro = document.getElementById('speak-camera-intro-btn');
+    if (speakCamIntro) {
+      speakCamIntro.addEventListener('click', () => this.speak('This is the live camera looking inside your 3D printer!'));
+    }
+
+    const liveImg = document.getElementById('live-camera-img');
+    if (liveImg) {
+      liveImg.addEventListener('error', () => this.onCameraError());
+    }
+
+    // Kid time chip speak
+    const kidTimeChip = document.getElementById('kid-time-chip');
+    if (kidTimeChip) {
+      kidTimeChip.addEventListener('click', () => this.speakKidTime());
+    }
+
+    // Read printer status button
+    const readPrinterStatusBtn = document.getElementById('read-printer-status-btn');
+    if (readPrinterStatusBtn) {
+      readPrinterStatusBtn.addEventListener('click', () => this.readPrinterStatus());
+    }
+
+    // Temperature section intros and readouts
+    const speakTempsIntro = document.getElementById('speak-temps-intro-btn');
+    if (speakTempsIntro) {
+      speakTempsIntro.addEventListener('click', () => this.speak('Look at the temperatures! Red means hot, do not touch! Blue means safe to touch!'));
+    }
+
+    const speakNozzleStatusBtn = document.getElementById('speak-nozzle-status-btn');
+    if (speakNozzleStatusBtn) {
+      speakNozzleStatusBtn.addEventListener('click', () => this.speakNozzleStatus());
+    }
+
+    const speakBedStatusBtn = document.getElementById('speak-bed-status-btn');
+    if (speakBedStatusBtn) {
+      speakBedStatusBtn.addEventListener('click', () => this.speakBedStatus());
+    }
+
+    // Controls section buttons
+    const speakControlsIntro = document.getElementById('speak-controls-intro-btn');
+    if (speakControlsIntro) {
+      speakControlsIntro.addEventListener('click', () => this.speak('Here are your printer buttons. You can pause, turn on the light, or cool it down!'));
+    }
+
+    const btnPause = document.getElementById('btn-pause-resume');
+    if (btnPause) {
+      btnPause.addEventListener('click', () => this.togglePause());
+    }
+
+    const btnHome = document.getElementById('btn-home-printer');
+    if (btnHome) {
+      btnHome.addEventListener('click', () => this.actionHomePrinter());
+    }
+
+    const btnLight = document.getElementById('btn-toggle-light');
+    if (btnLight) {
+      btnLight.addEventListener('click', () => this.toggleChamberLight());
+    }
+
+    const btnWarm = document.getElementById('btn-action-preheat');
+    if (btnWarm) {
+      btnWarm.addEventListener('click', () => this.actionPreheat());
+    }
+
+    const btnCool = document.getElementById('btn-action-cooldown');
+    if (btnCool) {
+      btnCool.addEventListener('click', () => this.actionCoolDown());
+    }
+
+    const btnRequestStop = document.getElementById('btn-request-stop-print');
+    if (btnRequestStop) {
+      btnRequestStop.addEventListener('click', () => this.requestStopPrint());
+    }
+
+    // Manual tab
+    const speakCurrentManualBtn = document.getElementById('speak-current-manual-btn');
+    if (speakCurrentManualBtn) {
+      speakCurrentManualBtn.addEventListener('click', () => this.speakCurrentManual());
+    }
+
+    document.querySelectorAll('.manual-picker-strip .manual-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.manualIdx, 10);
+        if (!isNaN(idx)) this.loadManual(idx);
+      });
+    });
+
+    // Word bank tab
+    const speakWordBankIntro = document.getElementById('speak-wordbank-intro-btn');
+    if (speakWordBankIntro) {
+      speakWordBankIntro.addEventListener('click', () => this.speak('Welcome to the 3D printer word bank! Tap any word card to learn how to say it and read it!'));
+    }
+
+    // Videos tab
+    const speakVideosIntro = document.getElementById('speak-videos-intro-btn');
+    if (speakVideosIntro) {
+      speakVideosIntro.addEventListener('click', () => this.speak('Here are awesome videos about 3D printing! Tap one to watch!'));
+    }
+
+    // Stop modal buttons
+    const btnCloseStopModal = document.getElementById('btn-close-stop-modal');
+    if (btnCloseStopModal) {
+      btnCloseStopModal.addEventListener('click', () => this.closeStopModal());
+    }
+
+    const btnConfirmStopPrint = document.getElementById('btn-confirm-stop-print');
+    if (btnConfirmStopPrint) {
+      btnConfirmStopPrint.addEventListener('click', () => this.confirmStopPrint());
+    }
+
+    // Parent modal buttons
+    const btnCloseParentModal = document.getElementById('btn-close-parent-modal');
+    if (btnCloseParentModal) {
+      btnCloseParentModal.addEventListener('click', () => this.closeParentModal());
+    }
+
+    const btnVerifyParentPin = document.getElementById('btn-verify-parent-pin');
+    if (btnVerifyParentPin) {
+      btnVerifyParentPin.addEventListener('click', () => this.verifyParentPin());
+    }
+
+    const parentPinInput = document.getElementById('parent-pin-input');
+    if (parentPinInput) {
+      parentPinInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') this.verifyParentPin();
+      });
+    }
+
+    const tabBtnPrinters = document.getElementById('settings-tab-btn-printers');
+    if (tabBtnPrinters) {
+      tabBtnPrinters.addEventListener('click', () => this.switchSettingsTab('printers'));
+    }
+
+    const tabBtnApp = document.getElementById('settings-tab-btn-app');
+    if (tabBtnApp) {
+      tabBtnApp.addEventListener('click', () => this.switchSettingsTab('app'));
+    }
+
+    const btnAddNewPrinter = document.getElementById('btn-add-new-printer');
+    if (btnAddNewPrinter) {
+      btnAddNewPrinter.addEventListener('click', () => this.addNewPrinterPrompt());
+    }
+
+    const btnResetDefaultPrinters = document.getElementById('btn-reset-default-printers');
+    if (btnResetDefaultPrinters) {
+      btnResetDefaultPrinters.addEventListener('click', () => this.resetDefaultPrinters());
+    }
+
+    // Config form inputs
+    const cfgSim = document.getElementById('cfg-sim-mode');
+    if (cfgSim) {
+      cfgSim.addEventListener('change', () => this.saveAppConfig());
+    }
+
+    const cfgStop = document.getElementById('cfg-allow-stop');
+    if (cfgStop) {
+      cfgStop.addEventListener('change', () => this.saveAppConfig());
+    }
+
+    const cfgRate = document.getElementById('cfg-voice-rate');
+    if (cfgRate) {
+      cfgRate.addEventListener('change', () => this.saveAppConfig());
+    }
+
+    // Video modal close
+    const btnCloseVideoModal = document.getElementById('btn-close-video-modal');
+    if (btnCloseVideoModal) {
+      btnCloseVideoModal.addEventListener('click', () => this.closeVideoModal());
     }
   }
 
