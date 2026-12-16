@@ -1,13 +1,13 @@
 // Kiddy3D Service Worker - Offline Caching for iPad PWA
-const CACHE_NAME = 'kiddy3d-v16.0';
-const CACHE_VERSION = 16;
+const CACHE_NAME = 'kiddy3d-v17.0';
+const CACHE_VERSION = 17;
 
 // Assets that MUST be cached for offline operation
 const CRITICAL_ASSETS = [
   './',
   './index.html',
-  './style.css?v=12',
-  './app.js?v=14',
+  './style.css?v=13',
+  './app.js?v=15',
   './manifest.json',
   './icons/icon.svg',
   './icons/icon-192.png',

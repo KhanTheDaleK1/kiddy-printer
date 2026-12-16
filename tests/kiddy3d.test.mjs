@@ -95,7 +95,7 @@ test('service worker cache matches the versioned assets in index.html', () => {
   const cssVer = indexHtml.match(/style\.css\?v=(\d+)/)[1];
   assert.ok(swJs.includes(`./app.js?v=${jsVer}`), 'sw CRITICAL_ASSETS app.js version drift');
   assert.ok(swJs.includes(`./style.css?v=${cssVer}`), 'sw CRITICAL_ASSETS style.css version drift');
-  assert.match(swJs, /kiddy3d-v16\.0/);
+  assert.match(swJs, /kiddy3d-v17\.0/);
 });
 
 test('voice-rate select matching algorithm handles "1" vs "1.0"', () => {
@@ -116,4 +116,39 @@ test('escape helpers neutralize markup and JS-string breakouts', () => {
     .replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"')
     .replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/</g, '\\x3c');
   assert.equal(escapeJsString("it's \\ fine"), "it\\'s \\\\ fine");
+});
+
+test('TTS kid voice is cached and refreshed on voiceschanged (not re-scanned per utterance)', () => {
+  assert.match(appJs, /_refreshKidVoice\(\)/);
+  assert.match(appJs, /initVoices\(\)/);
+  assert.match(appJs, /addEventListener\('voiceschanged'/);
+  // speak() prefers the cached pick before falling back to a fresh scan
+  const speakBlock = appJs.slice(appJs.indexOf('speak(text, onWordCallback'));
+  assert.match(speakBlock.slice(0, 1200), /this\._kidVoice \|\| this\._refreshKidVoice\(\)/);
+  // Preferred names still win; any English voice is the fallback
+  const refreshBlock = appJs.slice(appJs.indexOf('_refreshKidVoice()'));
+  assert.match(refreshBlock.slice(0, 700), /Samantha/);
+  assert.match(refreshBlock.slice(0, 700), /v\.lang\.startsWith\('en'\)/);
+});
+
+test('Moonraker ETA estimates timeLeftMins from print_duration and progress', () => {
+  assert.match(appJs, /print_stats\?\.print_duration/);
+  assert.match(appJs, /elapsed \* \(1 - prog\) \/ prog \/ 60/);
+  assert.match(appJs, /prog > 0\.01/);
+  assert.match(appJs, /remainMins < 10080/);
+  // Algorithm parity check (same formula as tryFetchLiveTelemetry)
+  const eta = (elapsedSec, prog) => Math.round(elapsedSec * (1 - prog) / prog / 60);
+  assert.equal(eta(1800, 0.5), 30);
+  assert.equal(eta(3600, 0.25), 180);
+  assert.equal(eta(600, 0.9), 1);
+});
+
+test('prefers-reduced-motion is honored by CSS and confetti/scroll guards', () => {
+  const css = read('style.css');
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(appJs, /prefersReducedMotion\(\)/);
+  assert.match(appJs, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)/);
+  const confettiDef = appJs.indexOf('launchConfetti() {');
+  const confettiBlock = appJs.slice(confettiDef);
+  assert.match(confettiBlock.slice(0, 300), /prefersReducedMotion\(\)\) return/);
 });

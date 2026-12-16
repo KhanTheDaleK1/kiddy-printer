@@ -1521,6 +1521,21 @@ body {
   z-index: 9999;
 }
 
+/* Respect reduced-motion preferences: kill ambient animation frames and
+   smooth scrolling, but keep essential state changes (progress, badges). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .logo-emoji, .sim-gantry, .sim-extruder, .sim-laser-glow, .sim-model,
+  .meter-rocket, .status-printing .status-dot {
+    animation: none !important;
+  }
+}
+
 .hidden {
   display: none !important;
 }

@@ -391,6 +391,7 @@ class Kiddy3DApp {
     this.renderWordBank();
     this.renderVideos();
     this.syncAppConfigControls();
+    this.initVoices();
     this.initPWA();
     this.initAccessibility();
     this.tryFetchLiveTelemetry();
@@ -522,6 +523,29 @@ class Kiddy3DApp {
     setTimeout(() => this.playTone(300, 'sawtooth', 0.25, 0.15), 180);
   }
 
+  // Resolve the preferred kid-friendly voice. Many browsers (Chrome, Safari)
+  // return an empty voice list on first load and only populate it later via
+  // the `voiceschanged` event, so cache the pick and refresh it whenever the
+  // list changes instead of re-scanning on every utterance.
+  _refreshKidVoice() {
+    try {
+      const voices = window.speechSynthesis.getVoices();
+      this._kidVoice = voices.find(v => v.lang && v.lang.startsWith('en') && (v.name.includes('Samantha') || v.name.includes('Victoria') || v.name.includes('Karen') || v.name.includes('Natural')))
+        || voices.find(v => v.lang && v.lang.startsWith('en')) || null;
+    } catch (_) {
+      this._kidVoice = null;
+    }
+    return this._kidVoice;
+  }
+
+  prefersReducedMotion() {
+    try {
+      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (_) {
+      return false;
+    }
+  }
+
   speak(text, onWordCallback, onEndCallback) {
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
@@ -531,8 +555,7 @@ class Kiddy3DApp {
     utterance.rate = this.speechRate;
     utterance.pitch = 1.15;
 
-    const voices = window.speechSynthesis.getVoices();
-    const kidVoice = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Samantha') || v.name.includes('Victoria') || v.name.includes('Karen') || v.name.includes('Natural')));
+    const kidVoice = this._kidVoice || this._refreshKidVoice();
     if (kidVoice) {
       utterance.voice = kidVoice;
     }
@@ -597,7 +620,7 @@ class Kiddy3DApp {
       p.setAttribute('role', 'tabpanel');
       p.setAttribute('aria-hidden', String(!isActive));
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: this.prefersReducedMotion() ? 'auto' : 'smooth' });
   }
 
   loadPrinters() {
@@ -1261,6 +1284,21 @@ class Kiddy3DApp {
               if (status.display_status?.progress !== undefined && status.display_status?.progress !== null) {
                 p.progress = p.status === 'ready' ? 0 : Math.round(status.display_status.progress * 100);
               }
+              // Estimate time-left from Moonraker print_stats: remaining =
+              // elapsed * (1 - progress) / progress. Only while printing;
+              // guard tiny/zero progress and implausible values.
+              if (p.status === 'printing') {
+                const prog = status.display_status?.progress;
+                const elapsed = status.print_stats?.print_duration;
+                if (prog > 0.01 && elapsed > 0) {
+                  const remainMins = Math.round(elapsed * (1 - prog) / prog / 60);
+                  if (Number.isFinite(remainMins) && remainMins >= 0 && remainMins < 10080) {
+                    p.timeLeftMins = remainMins;
+                  }
+                }
+              } else if (p.status === 'ready') {
+                p.timeLeftMins = 0;
+              }
               gotData = true;
               updatedAny = true;
               p._failCount = 0;
@@ -1613,6 +1651,7 @@ class Kiddy3DApp {
   }
 
   launchConfetti() {
+    if (this.prefersReducedMotion()) return;
     const canvas = document.getElementById('confetti-canvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -1841,6 +1880,16 @@ class Kiddy3DApp {
   }
 
   // ==================== PWA SERVICE WORKER ====================
+  initVoices() {
+    if (!('speechSynthesis' in window)) return;
+    this._refreshKidVoice();
+    if (typeof window.speechSynthesis.addEventListener === 'function') {
+      window.speechSynthesis.addEventListener('voiceschanged', () => this._refreshKidVoice());
+    } else if ('onvoiceschanged' in window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = () => this._refreshKidVoice();
+    }
+  }
+
   initPWA() {
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
