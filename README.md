@@ -1,9 +1,10 @@
 # Kiddy3D — My 3D Printer Companion
 
 A kid-friendly, installable PWA dashboard that lets early readers (ages 6+)
-safely watch and interact with a home 3D-printer fleet on an iPad. Large touch
-targets, text-to-speech reading support, and friendly safety language turn
-printer telemetry into a reading lesson.
+safely watch and interact with a home 3D-printer fleet on an iPad. It is a
+**vanilla-JS static PWA** (no framework, no build step) designed as a kiosk
+app: large touch targets, text-to-speech reading support, and friendly safety
+language turn printer telemetry into a reading lesson.
 
 **Live site:** <http://kiddy3d.beechem.site/> (GitHub Pages, custom domain in
 [`CNAME`](CNAME)) — see [Deployment](#deployment) for the current HTTPS /
@@ -24,14 +25,18 @@ DNS blocker on that domain.
 - **Videos** — curated kid-safe YouTube tutorials in a modal player.
 - **Text-to-speech everywhere** — every panel has a 🔊 button; a bunny/turtle
   speed toggle switches between normal and slow reading pace.
-- **Offline PWA** — service worker (`sw.js`) caches the app shell
-  (stale-while-revalidate) so manuals still work with no network; live
-  streams are never cached.
+- **Offline PWA** — service worker (`sw.js`, cache `kiddy3d-v17.0` /
+  version 17) caches the app shell stale-while-revalidate (`app.js?v=15`,
+  `style.css?v=13`) so manuals still work with no network; live streams are
+  never cached.
 - **Accessibility** — tablist ARIA semantics, keyboard navigation, and
   `prefers-reduced-motion` support (confetti, smooth scrolling, and ambient
   animations are disabled for motion-sensitive users). The preferred TTS
-  voice is picked reliably via the `voiceschanged` event, and time-left is
-  estimated from Moonraker `print_duration` when the proxy has no ETA.
+  voice is picked once and cached (`_kidVoice`), refreshed on the
+  `voiceschanged` event (Samantha/Victoria/Karen/Natural preferred, any
+  English voice as fallback), so early utterances don't race an empty
+  `getVoices()` list. Time-left is estimated from Moonraker
+  `print_duration` when the proxy has no ETA (see Telemetry below).
 - **Parent zone** — PIN-gated settings (default PIN `1234`, or a math
   challenge) to add/remove printers, edit camera/Moonraker URLs, toggle the
   offline simulation, allow/block child stop-prints, and set voice rate.
@@ -54,6 +59,19 @@ manifest.json   icons/  ──► PWA install assets
   If Moonraker is unreachable it falls back to the `beechem.dev`
   OctoPrint-proxy (`/printer`, `/job`). The Mars 2 Pro is camera-only (iframe
   WebRTC stream, no temps/controls).
+  - **Live endpoints (defaults in `app.js`):**
+    - Ender 3 / Max Neo — `https://maxprint.beechem.dev/{Ender3,MaxNeo}`
+      (Moonraker) + `webcam_ender3`/`webcam_maxneo` and
+      `nozzle_ender3`/`nozzle_maxneo` MJPEG streams
+    - Neptune 4 Max — `https://neptune.beechem.dev` (+ `/webcam/`)
+    - AD5X — `https://ad5x.beechem.dev` (+ `/webcam/`)
+    - Mars 2 Pro — `https://mars.beechem.dev/stream.html?src=mars&mode=webrtc`
+      (iframe only)
+    - Controls/proxy fallback — `https://beechem.dev/octoprint-api/…`
+  - **ETA formula:** while printing, `timeLeftMins` is estimated from
+    Moonraker `print_stats.print_duration` as
+    `elapsed * (1 − progress) / progress / 60`, guarded to progress > 0.01,
+    elapsed > 0, finite, and < 10080 min (7 days); reset to 0 when ready.
 - **Controls:** pause/resume/home/cancel/G-code POST to the proxy first
   (daily-rotating Bearer token), then fall back to direct Moonraker calls.
 - **Cameras:** MJPEG `<img>` streams (flipped per-printer where needed) or the
@@ -79,16 +97,24 @@ No dependencies to install. Node ≥ 18 is only needed for the tests.
 ```bash
 node --test tests/kiddy3d.test.mjs   # 16 tests, no browser required
 node --check app.js && node --check sw.js
+python3 -m json.tool manifest.json >/dev/null   # manifest validity
 ```
 
-The suite guards the service-worker asset versions against `index.html`,
-the parent-toggle wiring, transient-state persistence, XSS escaping, tab
-ARIA semantics, and the CSP/sandbox shell.
+The suite guards the service-worker asset versions against `index.html`
+(`app.js?v=15`, `style.css?v=13`, SW cache v17), the parent-toggle wiring,
+transient-state persistence, XSS escaping, tab ARIA semantics, the
+CSP/sandbox shell, TTS `voiceschanged` voice caching, the Moonraker ETA
+formula/guards, and `prefers-reduced-motion` handling.
 
 ## Security notes
 
-- A restrictive **Content-Security-Policy** meta tag and a `sandbox`ed
-  camera iframe are shipped in `index.html`.
+- A restrictive **Content-Security-Policy** meta tag (allows
+  `*.beechem.dev` and `beechem.dev` for printer/proxy calls, plus
+  `*.beechem.site` allowances kept for the legacy custom domain) and a
+  `sandbox`ed camera iframe (`allow-scripts allow-same-origin allow-popups`)
+  are shipped in `index.html`. Note `script-src 'unsafe-inline'` is still
+  required by the inline `onclick="app.…"` handlers — migrating to
+  `addEventListener` delegation would let it be dropped.
 - All dynamic HTML is escaped (`escapeHtml`) or built with DOM APIs; in
   particular, parent-entered printer names/URLs can no longer break out of
   attribute context (stored-XSS), and the YouTube modal iframe is created
@@ -106,7 +132,7 @@ ARIA semantics, and the CSP/sandbox shell.
 | `index.html` | App shell: header, Printer/Manual/Word Bank/Videos tabs, modals |
 | `app.js` | All application logic (telemetry, TTS, rendering, PWA) |
 | `style.css` | Kid-friendly iPad-first styling |
-| `sw.js` | Service worker (v17) — offline app-shell cache |
+| `sw.js` | Service worker (cache `kiddy3d-v17.0`, version 17) — offline app-shell cache, stale-while-revalidate |
 | `manifest.json` | PWA manifest (standalone, landscape) |
 | `icons/` | 192/512 PNG + SVG app icons |
 | `tests/kiddy3d.test.mjs` | Node regression tests |
