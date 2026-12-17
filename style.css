@@ -49,6 +49,44 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* Global Offline Connectivity Banner */
+.global-offline-banner {
+  background: #fef3c7;
+  color: #92400e;
+  border-bottom: 2px solid #fcd34d;
+  padding: 10px 20px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  z-index: 1000;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.15);
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.global-offline-banner.hidden {
+  display: none;
+}
+
+.dismiss-banner-btn {
+  background: transparent;
+  border: none;
+  color: #92400e;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 8px;
+  border-radius: 50%;
+  transition: background 0.15s ease;
+}
+
+.dismiss-banner-btn:hover {
+  background: rgba(146, 64, 14, 0.1);
+}
+
 /* ==================== APP HEADER ==================== */
 .app-header {
   background: #ffffff;
@@ -389,6 +427,25 @@ body {
 .status-paused .status-dot { background: #f59e0b; }
 .status-cooldown .status-dot { background: #06b6d4; }
 .status-offline .status-dot { background: #94a3b8; }
+
+/* Offline Connectivity Banner */
+.offline-connectivity-banner {
+  background: #fef3c7;
+  color: #b45309;
+  border-bottom: 2px solid #fcd34d;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+.offline-connectivity-banner.hidden {
+  display: none;
+}
 
 @keyframes pulseDot {
   0%, 100% { opacity: 1; transform: scale(1); }

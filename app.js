@@ -2125,6 +2125,7 @@ class Kiddy3DApp {
   }
 
   initPWA() {
+    this.initConnectivityBanner();
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js')
@@ -2132,6 +2133,31 @@ class Kiddy3DApp {
           .catch(err => console.log('ServiceWorker error', err));
       });
     }
+  }
+
+  initConnectivityBanner() {
+    const banner = document.getElementById('global-offline-banner');
+    const dismissBtn = document.getElementById('dismiss-offline-banner');
+    if (!banner) return;
+
+    const updateStatus = () => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    };
+
+    window.addEventListener('online', updateStatus);
+    window.addEventListener('offline', updateStatus);
+
+    if (dismissBtn) {
+      dismissBtn.addEventListener('click', () => {
+        banner.classList.add('hidden');
+      });
+    }
+
+    updateStatus();
   }
 }
 

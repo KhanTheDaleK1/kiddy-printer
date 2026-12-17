@@ -152,3 +152,12 @@ test('prefers-reduced-motion is honored by CSS and confetti/scroll guards', () =
   const confettiBlock = appJs.slice(confettiDef);
   assert.match(confettiBlock.slice(0, 300), /prefersReducedMotion\(\)\) return/);
 });
+
+test('global offline connectivity banner is present and wired in index, style, and app', () => {
+  assert.match(indexHtml, /global-offline-banner/);
+  assert.match(read('style.css'), /\.global-offline-banner/);
+  assert.match(appJs, /initConnectivityBanner\(\)/);
+  assert.match(appJs, /window\.addEventListener\('offline'/);
+  assert.match(appJs, /window\.addEventListener\('online'/);
+});
+
