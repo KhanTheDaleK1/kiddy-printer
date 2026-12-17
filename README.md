@@ -37,6 +37,8 @@ DNS blocker on that domain.
   English voice as fallback), so early utterances don't race an empty
   `getVoices()` list. Time-left is estimated from Moonraker
   `print_duration` when the proxy has no ETA (see Telemetry below).
+- **Security** — strict CSP (no `unsafe-inline`), DOM-based XSS mitigation, and
+  programmatically attached event listeners.
 - **Parent zone** — PIN-gated settings (default PIN `1234`, or a math
   challenge) to add/remove printers, edit camera/Moonraker URLs, toggle the
   offline simulation, allow/block child stop-prints, and set voice rate.
@@ -112,9 +114,8 @@ formula/guards, and `prefers-reduced-motion` handling.
   `*.beechem.dev` and `beechem.dev` for printer/proxy calls, plus
   `*.beechem.site` allowances kept for the legacy custom domain) and a
   `sandbox`ed camera iframe (`allow-scripts allow-same-origin allow-popups`)
-  are shipped in `index.html`. Note `script-src 'unsafe-inline'` is still
-  required by the inline `onclick="app.…"` handlers — migrating to
-  `addEventListener` delegation would let it be dropped.
+  are shipped in `index.html`. All event listeners are now wired
+  programmatically.
 - All dynamic HTML is escaped (`escapeHtml`) or built with DOM APIs; in
   particular, parent-entered printer names/URLs can no longer break out of
   attribute context (stored-XSS), and the YouTube modal iframe is created
