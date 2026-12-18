@@ -6,9 +6,7 @@ safely watch and interact with a home 3D-printer fleet on an iPad. It is a
 app: large touch targets, text-to-speech reading support, and friendly safety
 language turn printer telemetry into a reading lesson.
 
-**Live site:** <http://kiddy3d.beechem.site/> (GitHub Pages, custom domain in
-[`CNAME`](CNAME)) — see [Deployment](#deployment) for the current HTTPS /
-DNS blocker on that domain.
+**Live site:** <https://khanthedalek1.github.io/kiddy-printer/> (GitHub Pages).
 
 ## Features
 
@@ -137,50 +135,16 @@ formula/guards, and `prefers-reduced-motion` handling.
 | `manifest.json` | PWA manifest (standalone, landscape) |
 | `icons/` | 192/512 PNG + SVG app icons |
 | `tests/kiddy3d.test.mjs` | Node regression tests |
-| `CNAME` | GitHub Pages custom domain (`kiddy3d.beechem.site`) |
+| --- | --- |
 
 ## Deployment
 
 Push to `main`; GitHub Pages rebuilds automatically (see the
 `pages-build-deployment` workflow). The printer/camera endpoints live on
-`*.beechem.dev` (Cloudflare-proxied Moonraker), **not** `beechem.site` —
-that domain migration is already reflected in `app.js`. If you rename the
-site's own domain, update `CNAME`, the DNS record for the new host pointing
-at GitHub Pages, and the CSP `frame-src`/`connect-src` allowances.
-
-### HTTPS enforcement — current blocker (verified 2026-12-16)
-
-GitHub Pages reports `https_enforced:false` for this repo and
-`gh api repos/KhanTheDaleK1/kiddy-printer/pages` returns `html_url:
-http://kiddy3d.beechem.site/`. Enabling HTTPS was attempted
-(`PUT /pages {"https_enforced":true}`) and GitHub rejected it with
-**404 "The certificate does not exist yet"** — GitHub has no certificate for
-the custom domain because DNS for `kiddy3d.beechem.site` does not point to
-GitHub Pages:
-
-- `kiddy3d.beechem.site` A records are `104.219.250.37` / `203.161.32.252`
-  (Namecheap web-hosting; `beechem.site` NS is `lander.parity.domains`, a
-  parking provider), **not** the GitHub Pages IPs
-  (`185.199.108.153`–`185.199.111.153`).
-- Over HTTP the domain currently serves a parked-domain page, not this app;
-  the HTTPS handshake fails (no peer certificate). The site itself is
-  healthy — `https://khanthedalek1.github.io/kiddy-printer/` redirects to
-  the custom domain and the Pages build is `built`.
-- `kiddy3d.beechem.dev` is NXDOMAIN, so it cannot be used as the live
-  domain until a record is created.
-
-**To fix (outside this repo):** point `kiddy3d.beechem.site` A records at
-the four GitHub Pages IPs above (or add a `CNAME` record to
-`khanthedalek1.github.io`), wait for Pages DNS verification + certificate
-issuance, then set "Enforce HTTPS" in repo Settings → Pages (or re-run the
-API call). Do not remove `CNAME` before DNS is corrected — that would drop
-the custom domain entirely.
+`*.beechem.dev` (Cloudflare-proxied Moonraker).
 
 ## Known limitations
 
-- `https_enforced` is currently `false` because DNS for
-  `kiddy3d.beechem.site` points at Namecheap parking, not GitHub Pages — see
-  [HTTPS enforcement](#https-enforcement--current-blocker-verified-2026-12-16).
 - TTS word highlighting uses `onboundary` events, which are best-effort
   across browsers.
 - The Mars 2 Pro exposes no telemetry API to this dashboard (camera only).
